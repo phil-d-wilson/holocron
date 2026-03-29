@@ -4,8 +4,11 @@ import random
 import os
 import json
 import threading
+import logging
 import paho.mqtt.client as mqtt_client
 from sense_hat import SenseHat
+
+logging.basicConfig(level=logging.INFO)
 
 sense = SenseHat()
 broker = os.environ.get('MQTT_BROKER') or "mqtt"
@@ -56,7 +59,7 @@ def connect_mqtt() -> mqtt_client:
 
     client = mqtt_client.Client(mqtt_client.CallbackAPIVersion.VERSION2)
     client.on_connect = on_connect
-    client.connect(broker, port)
+    client.connect(broker, port, keepalive=60)
     return client
 
 def sendState(client: mqtt_client):
@@ -120,8 +123,8 @@ def light():
         time.sleep(1)
 
 def subscribe(client: mqtt_client):
-    def on_disconnect(client, userdata, rc):
-        logging.info("Disconnected with result code: %s", rc)
+    def on_disconnect(client, userdata, disconnect_flags, reason_code, properties):
+        logging.info("Disconnected with result code: %s", reason_code)
         reconnect_count, reconnect_delay = 0, FIRST_RECONNECT_DELAY
         while reconnect_count < MAX_RECONNECT_COUNT:
             logging.info("Reconnecting in %d seconds...", reconnect_delay)
